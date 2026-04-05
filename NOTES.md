@@ -1,0 +1,30 @@
+# NOTES -- reproduction log
+
+Running log of everything the papers left underspecified and how I pinned it
+down. Newest entries at the bottom. The point of this project is as much this log
+as the code: the honest account of the gaps closed is the deliverable.
+
+Primary reference: Nanda et al., *Progress Measures for Grokking via Mechanistic
+Interpretability* (2023). Phenomenon: Power et al. (2022). I'm implementing from
+the papers' descriptions, not from the released code, and only checking their
+code when genuinely stuck (noted below when I do).
+
+## 2026-04-04 -- setup and open questions
+
+Task fixed: (a + b) mod p, p = 113, full dataset is all p*p = 12769 ordered pairs.
+Sequence is [a, b, =], predict at the final position. Vocab is p number tokens
+plus one '=' token (114 total); output is only over the p number tokens.
+
+Things the papers don't fully pin down that I'll have to settle myself:
+
+- **Weight-decay value.** The papers make clear weight decay is essential but the
+  exact magnitude isn't stated cleanly. Starting at 1.0 (Nanda's ballpark); needs
+  a sweep to find where grokking actually kicks in.
+- **Train fraction.** "About 30%" is the number that floats around. Too small and
+  it never groks, too large and there's no plateau to speak of. Will confirm.
+- **LayerNorm.** Nanda drops it for interpretability. Deciding whether to include
+  it at all (leaning no).
+- **Init scheme.** Not specified; using a simple normal init scaled by 1/sqrt(d).
+
+Plan: get data + model + training loop up first (memorisation), then sit through
+the plateau, then the ablations, then the Fourier analysis.
