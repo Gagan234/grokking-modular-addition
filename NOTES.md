@@ -28,3 +28,13 @@ Things the papers don't fully pin down that I'll have to settle myself:
 
 Plan: get data + model + training loop up first (memorisation), then sit through
 the plateau, then the ablations, then the Fourier analysis.
+
+## 2026-04-10 -- train/test split
+
+Went with a fixed 30% train split, seeded, and an explicit assert that the train
+and test index sets don't overlap. Easy to get this wrong and then val accuracy
+is measuring nothing. The split has to be *fixed* -- reshuffling it between runs
+would leak information across the plateau.
+
+Chance-level val accuracy is 1/p ~= 0.9%, which is the number to expect during the
+plateau. Anything hovering there means "not generalising yet", not "broken".
