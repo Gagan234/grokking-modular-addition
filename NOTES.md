@@ -38,3 +38,15 @@ would leak information across the plateau.
 
 Chance-level val accuracy is 1/p ~= 0.9%, which is the number to expect during the
 plateau. Anything hovering there means "not generalising yet", not "broken".
+
+## 2026-04-12 -- no LayerNorm
+
+Building the model without LayerNorm. For just *observing* grokking it wouldn't
+matter much, but the whole second half of this project is reading the Fourier
+structure out of the weights, and LayerNorm's per-token rescaling muddies that --
+the residual stream stops being a clean linear function of the embeddings. Leaving
+it out from the start so I don't have to retrain later for the analysis.
+
+Model is 1 layer: attention (4 heads, d_head 32, d_model 128) + MLP (d_mlp 512,
+ReLU). Roughly a quarter of a million parameters. Forward pass caches every
+intermediate via run_with_cache() so the analysis can reach in later.
