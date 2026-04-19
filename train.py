@@ -1,8 +1,9 @@
 """Full-batch training loop.
 
-Full batch, heavy weight decay, and *many* steps -- you have to sit through the
-plateau for grokking to show up. Metrics are logged to a CSV and checkpoints are
-dumped periodically so the analysis scripts can reach back to any point.
+Full batch, AdamW, big weight decay, and *many* steps -- you have to sit
+through the plateau for grokking to show up. Metrics are logged to a CSV and
+checkpoints are dumped periodically so the analysis scripts can reach back to
+any point in training.
 """
 
 import csv
@@ -47,9 +48,10 @@ def run_training(cfg: Config, device=None, progress=True):
     model = Transformer(cfg).to(device)
     print(f"model has {count_params(model):,} params, training on {device}")
 
-    # weight decay is supposed to push the model toward the low-norm general
-    # solution, so crank it up.
-    opt = torch.optim.Adam(
+    # AdamW: the decoupled weight decay is what pushes the model off the
+    # memorising solution and onto the generalising circuit. Plain Adam + L2
+    # does not do the same thing here (see NOTES.md).
+    opt = torch.optim.AdamW(
         model.parameters(),
         lr=cfg.lr,
         weight_decay=cfg.weight_decay,

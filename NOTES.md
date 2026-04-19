@@ -50,3 +50,18 @@ it out from the start so I don't have to retrain later for the analysis.
 Model is 1 layer: attention (4 heads, d_head 32, d_model 128) + MLP (d_mlp 512,
 ReLU). Roughly a quarter of a million parameters. Forward pass caches every
 intermediate via run_with_cache() so the analysis can reach in later.
+
+## 2026-04-19 -- AdamW, not Adam + L2
+
+Caught a real mistake. The first version of the training loop used
+`torch.optim.Adam(..., weight_decay=1.0)`. That's L2 regularisation folded into
+the gradient, which is *not* the same as decoupled weight decay. For grokking the
+decoupling is load-bearing -- the point is that weight decay pulls the parameters
+toward a low-norm solution independently of the loss gradient. Switched to
+`torch.optim.AdamW`, which is what the paper's setup actually means by "weight
+decay".
+
+Flagging this as the kind of gap the paper glosses: it says "weight decay" and
+leaves you to know that Adam-with-L2 and AdamW behave differently here. The
+weight-decay ablation (wd = 1.0 vs 0.0) should make the effect visible; that's
+next.
