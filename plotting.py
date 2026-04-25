@@ -1,4 +1,4 @@
-"""Figure helpers. Kept out of train.py so it stays readable.
+"""Figure helpers. Kept out of train.py / ablations.py so those stay readable.
 
 Everything writes a PNG under plots/ and returns the path.
 """
@@ -50,6 +50,24 @@ def plot_grokking_curve(metrics_csv, out_path, p=113):
     ax_loss.legend()
 
     fig.suptitle("Grokking on (a + b) mod p")
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
+    return out_path
+
+
+def plot_ablation(runs, out_path, p=113):
+    """runs: dict {label: metrics_csv}. Overlays val accuracy for each run."""
+    fig, ax = plt.subplots(figsize=(7, 4.5))
+    for label, path in runs.items():
+        m = _read_metrics(path)
+        ax.plot(_logx(m["step"]), m["test_acc"], label=label)
+    ax.axhline(1 / p, ls="--", lw=0.8, color="gray")
+    ax.set_xscale("log")
+    ax.set_xlabel("step (log)")
+    ax.set_ylabel("val accuracy")
+    ax.set_title("Weight decay is what makes it grok")
+    ax.legend()
     fig.tight_layout()
     fig.savefig(out_path, dpi=150)
     plt.close(fig)
