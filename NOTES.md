@@ -65,3 +65,21 @@ Flagging this as the kind of gap the paper glosses: it says "weight decay" and
 leaves you to know that Adam-with-L2 and AdamW behave differently here. The
 weight-decay ablation (wd = 1.0 vs 0.0) should make the effect visible; that's
 next.
+
+## 2026-04-26 -- what the ablations are for
+
+Set up two sweeps so the claims in the writeup are things I can point at rather
+than assert:
+
+- **weight decay 1.0 vs 0.0** (everything else identical). The expectation from
+  the papers is grokking with decay and pure memorisation without it. This is the
+  single cheapest, highest-signal experiment, so it runs first.
+- **train fraction 20 / 30 / 50%.** Power et al.'s finding is that more data makes
+  grokking happen sooner. The sweep is here to check that on this setup and to
+  find the low end where it stops generalising at all.
+
+Deliberately *not* writing down numbers I haven't measured yet -- the sweeps
+produce the CSVs, `plotting.plot_ablation` turns them into the side-by-side
+figure, and the conclusions go in the README once they're actually in front of me.
+Weight decay is set to 1.0 as the default; the sweep is what confirms the
+threshold rather than me guessing it.
