@@ -1,4 +1,4 @@
-"""Figure helpers. Kept out of train.py / ablations.py so those stay readable.
+"""Figure helpers. Kept out of train.py / analysis.py so those stay readable.
 
 Everything writes a PNG under plots/ and returns the path.
 """
@@ -68,6 +68,22 @@ def plot_ablation(runs, out_path, p=113):
     ax.set_ylabel("val accuracy")
     ax.set_title("Weight decay is what makes it grok")
     ax.legend()
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
+    return out_path
+
+
+def plot_fourier_spectrum(norms, out_path, key_freqs=None):
+    """norms: 1D magnitude per frequency k. key_freqs get highlighted."""
+    fig, ax = plt.subplots(figsize=(8, 4))
+    freqs = list(range(len(norms)))
+    ax.bar(freqs, norms, width=0.9, color="#4c72b0")
+    for k in (key_freqs or []):
+        ax.bar([k], [norms[k]], width=0.9, color="#dd8452")
+    ax.set_xlabel("frequency k")
+    ax.set_ylabel("magnitude in Fourier basis")
+    ax.set_title("Embedding is sparse in the Fourier basis")
     fig.tight_layout()
     fig.savefig(out_path, dpi=150)
     plt.close(fig)
