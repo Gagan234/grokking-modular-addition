@@ -103,3 +103,26 @@ cos/sin parts into one magnitude. Added test_fourier.py, which plants a pure
 cosine at a known frequency and asserts the spectrum spikes exactly there -- that
 test is what caught the off-by-one in the first place. This is the fiddly step and
 it's worth the guard.
+
+## 2026-05-16 -- ran it end to end, and it groks
+
+Full run on the default config (p=113, 30% train, wd=1.0, lr=1e-3, AdamW, full
+batch), 40k steps, ~20 min on an Apple GPU (mps). It reproduces the phenomenon
+cleanly:
+
+- train accuracy hits 100% by ~step 200 -- memorisation is almost immediate;
+- validation accuracy then sits near chance (~1%) through a plateau, with the
+  validation *loss* actually climbing (to ~24 nats) while it overfits;
+- around step 3-5k it snaps up: val crosses 50% near step 4.1k, 95% at step 4,800,
+  and 100% by ~step 6k -- long after the train loss flatlined. Val loss collapses
+  to ~0 at the same point.
+
+Analysis on the grokked checkpoint:
+
+- the embedding is sparse in the Fourier basis; the energy lands on a handful of
+  frequencies (this seed: k = 1, 8, 16, 21, 22, 42);
+- the logit for a candidate answer c, bucketed by (a + b - c) mod p, peaks at 0 --
+  the model really is reading off cos(w(a + b - c)).
+
+Saved the curve and the spectrum (copied into assets/ for the README). One seed so
+far; the exact grok step will move with the seed, but the shape is robust.
