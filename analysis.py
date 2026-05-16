@@ -1,14 +1,21 @@
 """Reverse-engineering the grokked model.
 
-Evidence that the model does modular addition with a Fourier / trig algorithm:
+The claim we're trying to *show from the weights*: the model does modular
+addition with a Fourier / trig algorithm. Three pieces of evidence, in order of
+how convincing they are:
 
-  1. the embedding is sparse in the Fourier basis;
+  1. the embedding is sparse in the Fourier basis -- only a handful of
+     frequencies carry any weight;
   2. the MLP neuron activations live at those same frequencies;
-  3. the logit for a candidate answer c is periodic in (a + b - c).
+  3. the logit for a candidate answer c is periodic in (a + b - c), which is
+     exactly what the cos(w(a + b - c)) read-off predicts.
+
+Everything works over Z/p, so the natural basis is the discrete Fourier basis
+{1, cos(w x), sin(w x)} with w = 2*pi*k/p. Getting the axis (transform over the
+*input* dimension) and the normalisation right is the whole game -- see NOTES.md.
 """
 
 import argparse
-import csv
 import math
 
 import torch
@@ -17,10 +24,14 @@ from config import Config
 from data import make_dataset
 from model import Transformer
 from utils import load_checkpoint
+import plotting
 
 
 def fourier_basis(p: int):
-    """Orthonormal DFT basis over Z/p: rows are const, cos_1, sin_1, cos_2, ..."""
+    """Orthonormal DFT basis over Z/p: rows are const, cos_1, sin_1, cos_2, ...
+
+    Returns (F, names) with F of shape (p, p). For odd p this is a full basis.
+    """
     x = torch.arange(p, dtype=torch.float32)
     rows = [torch.ones(p)]
     names = ["const"]
@@ -30,17 +41,32 @@ def fourier_basis(p: int):
         rows.append(torch.sin(2 * math.pi * k * x / p))
         names.append(f"sin {k}")
     F = torch.stack(rows, dim=0)
-    F = F / F.norm(dim=1, keepdim=True)
+    F = F / F.norm(dim=1, keepdim=True)   # make the rows orthonormal
     return F, names
 
 
 def embedding_spectrum(W_E: torch.Tensor, p: int) -> torch.Tensor:
-    """DFT the embedding along the token axis, fold d_model into a magnitude."""
-    spectrum = torch.fft.fft(W_E, dim=0)                  # complex (d_vocab, d_model)
-    return spectrum.abs().pow(2).sum(dim=1).sqrt()        # per-frequency magnitude
+    """Magnitude of the embedding at each frequency k = 0 .. p//2.
+
+    Only the p number-token rows are transformed (the '=' row is not periodic in
+    the numbers and would just add noise). Each frequency's magnitude folds its
+    cos and sin components together.
+    """
+    W = W_E[:p]                                  # (p, d_model) -- number tokens only
+    F, _ = fourier_basis(p)                      # (p, p)
+    comps = F @ W                                # (p, d_model): projection per basis vector
+
+    n_freq = p // 2 + 1
+    norms = torch.zeros(n_freq)
+    norms[0] = comps[0].norm()                   # DC / constant
+    for k in range(1, n_freq):
+        cos_k, sin_k = comps[2 * k - 1], comps[2 * k]
+        norms[k] = torch.sqrt(cos_k.pow(2).sum() + sin_k.pow(2).sum())
+    return norms
 
 
 def key_frequencies(norms: torch.Tensor, top: int = 6, exclude_dc: bool = True):
+    """Indices of the dominant frequencies (DC dropped by default)."""
     scores = norms.clone()
     if exclude_dc:
         scores[0] = 0.0
@@ -63,7 +89,11 @@ def neuron_activation_fourier(model: Transformer, cfg: Config, device="cpu"):
 
 
 def logit_periodicity(model: Transformer, cfg: Config, device="cpu") -> torch.Tensor:
-    """Average logit bucketed by (a + b - c) mod p; should peak sharply at 0."""
+    """Average logit bucketed by (a + b - c) mod p.
+
+    The trig read-off predicts a sharp peak at offset 0 -- the model assigns the
+    most logit to the candidate c that equals (a + b) mod p.
+    """
     inputs, _ = make_dataset(cfg)
     with torch.no_grad():
         logits = model(inputs.to(device))[:, -1, :].to("cpu")   # (p*p, p)
@@ -94,6 +124,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--checkpoint", default="results/main/final.pt")
     ap.add_argument("--top", type=int, default=6)
+    ap.add_argument("--out", default="plots/fourier_spectrum.png")
     args = ap.parse_args()
 
     model, cfg = load_model(args.checkpoint)
@@ -110,11 +141,8 @@ def main():
     offset_logits = logit_periodicity(model, cfg)
     print(f"peak of logit-by-offset at offset={int(offset_logits.argmax())} (want 0)")
 
-    with open("results/embedding_fourier.csv", "w", newline="") as f:
-        writer = csv.writer(f)
-        writer.writerow(["freq", "magnitude"])
-        for i, v in enumerate(norms.tolist()):
-            writer.writerow([i, v])
+    plotting.plot_fourier_spectrum(norms.tolist(), args.out, key_freqs=keys)
+    print(f"wrote {args.out}")
 
 
 if __name__ == "__main__":

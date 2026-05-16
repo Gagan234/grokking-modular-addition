@@ -83,3 +83,23 @@ produce the CSVs, `plotting.plot_ablation` turns them into the side-by-side
 figure, and the conclusions go in the README once they're actually in front of me.
 Weight decay is set to 1.0 as the default; the sweep is what confirms the
 threshold rather than me guessing it.
+
+## 2026-05-15 -- the DFT axis was wrong
+
+The first cut of the embedding analysis just did `torch.fft.fft(W_E, dim=0)` over
+the whole embedding matrix and took the magnitude. Two problems, both the kind of
+thing Section 8 of my own notes warned about:
+
+1. It transformed all 114 rows, '=' token included. The periodicity is over the
+   *numbers* 0..p-1, so the transform length has to be p = 113, not 114. Including
+   the '=' row gives a length-114 DFT whose bins don't line up with the actual
+   frequencies at all.
+2. No normalisation, so the "spectrum" wasn't in a basis I could interpret
+   cleanly.
+
+Rewrote it to project the p number-token rows onto an explicit orthonormal
+Fourier basis {1, cos(wx), sin(wx)} with w = 2*pi*k/p, and fold each frequency's
+cos/sin parts into one magnitude. Added test_fourier.py, which plants a pure
+cosine at a known frequency and asserts the spectrum spikes exactly there -- that
+test is what caught the off-by-one in the first place. This is the fiddly step and
+it's worth the guard.
