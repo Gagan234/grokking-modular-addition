@@ -126,3 +126,29 @@ Analysis on the grokked checkpoint:
 
 Saved the curve and the spectrum (copied into assets/ for the README). One seed so
 far; the exact grok step will move with the seed, but the shape is robust.
+
+## 2026-05-23 -- gaps closed, reproducibility checklist
+
+The full run (see the 2026-05-16 entry) reproduced grokking and the sparse Fourier
+spectrum, so the writeup is backed by an actual run rather than the papers alone.
+
+Summary of the underspecified bits and where they landed:
+
+- **Weight decay**: has to be decoupled (AdamW), set to 1.0 by default; the wd
+  ablation is what demonstrates it's load-bearing rather than me asserting it.
+- **Train fraction**: 30% as the default, with the sweep covering 20/30/50%.
+- **LayerNorm**: removed entirely, on purpose, for a clean residual stream.
+- **Optimiser**: AdamW, betas (0.9, 0.98), lr 1e-3, full-batch.
+- **Analysis**: transform over the p number tokens only, orthonormal Fourier
+  basis, cos/sin folded per frequency.
+
+Reproducibility:
+
+- every run is fully described by a single `Config`; seeds fixed in `utils.set_seed`.
+- full-batch training is deterministic, so a given config reproduces exactly.
+- metrics go to `results/<run>_metrics.csv`, checkpoints to `results/<run>/`.
+- `make train ablate analyze` regenerates everything; figures land in `plots/`.
+
+Still honest about scope: single seed, single task (modular addition), and the
+progress-measures script is an approximation of Nanda's construction rather than a
+full reproduction. Called out as such in the README.
