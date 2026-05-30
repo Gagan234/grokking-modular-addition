@@ -1,4 +1,4 @@
-torch
-numpy
-matplotlib
-tqdm
+torch==2.2.0
+numpy==1.26.4
+matplotlib==3.8.3
+tqdm==4.66.2

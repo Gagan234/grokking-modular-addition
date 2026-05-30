@@ -133,6 +133,10 @@ Future work: other algorithmic tasks (subtraction, multiplication), deeper model
 full progress-measure reproduction across many seeds, and grokking beyond toy
 algorithmic data.
 
+## Environment
+
+Pinned in `requirements.txt` (Python 3.10+): torch 2.2, numpy 1.26, matplotlib 3.8, tqdm 4.66. Training runs on CUDA, Apple MPS, or CPU (`utils.get_device`).
+
 ## References
 
 - Power et al. (2022), *Grokking: Generalization Beyond Overfitting on Small
